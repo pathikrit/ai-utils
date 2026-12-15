@@ -32,7 +32,7 @@ log = logging.getLogger(__name__)
 app = FastAPI()
 tasks = ExpiringDict(max_age_seconds=60*60, max_len=100_000)
 
-DEFAULT_MODEL = "gpt-5-2025-08-07"
+DEFAULT_MODEL = "gpt-6.3-astra"
 
 ######################################### Server ##############################################
 
