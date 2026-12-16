@@ -32,7 +32,8 @@ log = logging.getLogger(__name__)
 app = FastAPI()
 tasks = ExpiringDict(max_age_seconds=60*60, max_len=100_000)
 
-DEFAULT_MODEL = "gpt-6.3-astra"
+DEFAULT_MODEL = "openai:gpt-6.3-astra"
+DEFAULT_MODEL_SETTINGS = {"openai_service_tier": "fast"}  # fast mode
 
 ######################################### Server ##############################################
 
@@ -82,7 +83,8 @@ class Calendar(BaseModel):
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
             model=DEFAULT_MODEL,
-            result_type=cls,
+            output_type=cls,
+            model_settings=DEFAULT_MODEL_SETTINGS,
             system_prompt="From the user's input, extract a calendar invite"
         ).run(f"I have extracted {markdown=} from {url=}")
 
@@ -90,7 +92,7 @@ class Calendar(BaseModel):
     @Server.background_task
     async def api(url: HttpUrl, req: Request, markdown: str = Depends(Server.body_to_md_middleware)):
         result = await Calendar.from_llm(url=url, markdown=markdown)
-        return RedirectResponse(result.data.gcal_url(url))
+        return RedirectResponse(result.output.gcal_url(url))
 
     def gcal_url(self, original_url: HttpUrl) -> HttpUrl:
         def format_date(date: datetime) -> str:
@@ -115,7 +117,8 @@ class Summary(BaseModel):
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
             model=DEFAULT_MODEL,
-            result_type=cls,
+            output_type=cls,
+            model_settings=DEFAULT_MODEL_SETTINGS,
             system_prompt=(
                 "Generate a short title and summarize the user's content\n"
                 "Summary must be valid markdown; the more structured the document the better\n"
@@ -130,7 +133,7 @@ class Summary(BaseModel):
     @Server.background_task
     async def api(url: HttpUrl, req: Request, markdown: str = Depends(Server.body_to_md_middleware)):
         result = await Summary.from_llm(url=url, markdown=markdown)
-        return HTMLResponse(result.data.to_html(url))
+        return HTMLResponse(result.output.to_html(url))
 
     def to_html(self, url: HttpUrl) -> str:
         return md_to_html(f"# [{self.title}]({str(url)})\n\n{self.summary}")
@@ -146,7 +149,8 @@ class Restaurant(BaseModel):
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
             model=DEFAULT_MODEL,
-            result_type=List[cls],
+            output_type=List[cls],
+            model_settings=DEFAULT_MODEL_SETTINGS,
             system_prompt="Extract all restaurants mentioned in the user's input"
         ).run(f"I have extracted {markdown=} from {url=}")
 
@@ -154,7 +158,7 @@ class Restaurant(BaseModel):
     @Server.background_task
     async def api(url: HttpUrl, req: Request, markdown: str = Depends(Server.body_to_md_middleware)):
         result = await Restaurant.from_llm(url=url, markdown=markdown)
-        html = Restaurant.html.render(restaurants=result.data, original_url=url)
+        html = Restaurant.html.render(restaurants=result.output, original_url=url)
         return HTMLResponse(html)
 
     html: ClassVar[Template] = Template("""
@@ -195,7 +199,8 @@ class TabGroup(BaseModel):
     def from_llm(cls, tabs: Json):
         return Agent(
             model=DEFAULT_MODEL,
-            result_type=List[cls],
+            output_type=List[cls],
+            model_settings=DEFAULT_MODEL_SETTINGS,
             system_prompt=(
                 "The user will provide a list of open tabs (id, url, page title)\n"
                 "Group them into DISTINCT groups and provide a short name for each group\n"
@@ -213,7 +218,7 @@ class TabGroup(BaseModel):
     async def api(req: Request):
         tabs = await req.json()
         result = await TabGroup.from_llm(tabs)
-        data = result.data
+        data = result.output
 
         valid_tab_ids = {tab["tabId"] for tab in tabs}
         new_groups = []

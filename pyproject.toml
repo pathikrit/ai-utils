@@ -6,8 +6,8 @@ authors = ["pathikrit <pathikritbhowmick@msn.com>"]
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = "3.11.*"
-pydantic-ai = "^0.0.42"
+python = ">=3.11,<3.12"
+pydantic-ai-slim = {extras = ["openai"], version = "^2.81.0"}
 markitdown = "^0.0.2"
 markdownify = "^1.1.0"
 python-dotenv = "^1.0.1"
