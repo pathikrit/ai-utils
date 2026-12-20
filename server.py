@@ -19,6 +19,7 @@ from expiringdict import ExpiringDict
 
 from pydantic import BaseModel, HttpUrl, Field, Json
 from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIModelSettings
 
 from markdownify import markdownify as html_to_md
 from markdown import markdown as md_to_html
@@ -32,6 +33,8 @@ app = FastAPI()
 tasks = ExpiringDict(max_age_seconds=60*60, max_len=100_000)
 
 DEFAULT_MODEL = "gpt-6.3-astra"
+# Astra requires reasoning to be disabled for function tools on Chat Completions.
+MODEL_SETTINGS = OpenAIModelSettings(openai_reasoning_effort="none")
 
 ######################################### Server ##############################################
 
@@ -81,6 +84,7 @@ class Calendar(BaseModel):
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
             model=DEFAULT_MODEL,
+            model_settings=MODEL_SETTINGS,
             output_type=cls,
             system_prompt="From the user's input, extract a calendar invite"
         ).run(f"I have extracted {markdown=} from {url=}")
@@ -114,6 +118,7 @@ class Summary(BaseModel):
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
             model=DEFAULT_MODEL,
+            model_settings=MODEL_SETTINGS,
             output_type=cls,
             system_prompt=(
                 "Generate a short title and summarize the user's content\n"
@@ -145,6 +150,7 @@ class Restaurant(BaseModel):
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
             model=DEFAULT_MODEL,
+            model_settings=MODEL_SETTINGS,
             output_type=List[cls],
             system_prompt="Extract all restaurants mentioned in the user's input"
         ).run(f"I have extracted {markdown=} from {url=}")
@@ -194,6 +200,7 @@ class TabGroup(BaseModel):
     def from_llm(cls, tabs: Json):
         return Agent(
             model=DEFAULT_MODEL,
+            model_settings=MODEL_SETTINGS,
             output_type=List[cls],
             system_prompt=(
                 "The user will provide a list of open tabs (id, url, page title)\n"
