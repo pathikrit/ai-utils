@@ -7,7 +7,7 @@ readme = "README.md"
 
 [tool.poetry.dependencies]
 python = "3.11.*"
-pydantic-ai = "^0.0.42"
+pydantic-ai-slim = {extras = ["openai"], version = "^0.2.20"}
 markitdown = "^0.0.2"
 markdownify = "^1.1.0"
 python-dotenv = "^1.0.1"
