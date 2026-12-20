@@ -19,7 +19,7 @@ from expiringdict import ExpiringDict
 
 from pydantic import BaseModel, HttpUrl, Field, Json
 from pydantic_ai import Agent
-from pydantic_ai.models.openai import OpenAIModelSettings
+from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
 
 from markdownify import markdownify as html_to_md
 from markdown import markdown as md_to_html
@@ -33,8 +33,8 @@ app = FastAPI()
 tasks = ExpiringDict(max_age_seconds=60*60, max_len=100_000)
 
 DEFAULT_MODEL = "gpt-6.3-astra"
-# Astra requires reasoning to be disabled for function tools on Chat Completions.
-MODEL_SETTINGS = OpenAIModelSettings(openai_reasoning_effort="none")
+# Astra supports function tools with reasoning on the Responses API.
+MODEL_SETTINGS = OpenAIResponsesModelSettings(extra_body={"store": False})
 
 ######################################### Server ##############################################
 
@@ -83,7 +83,7 @@ class Calendar(BaseModel):
     @classmethod
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
-            model=DEFAULT_MODEL,
+            model=OpenAIResponsesModel(DEFAULT_MODEL),
             model_settings=MODEL_SETTINGS,
             output_type=cls,
             system_prompt="From the user's input, extract a calendar invite"
@@ -117,7 +117,7 @@ class Summary(BaseModel):
     @classmethod
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
-            model=DEFAULT_MODEL,
+            model=OpenAIResponsesModel(DEFAULT_MODEL),
             model_settings=MODEL_SETTINGS,
             output_type=cls,
             system_prompt=(
@@ -149,7 +149,7 @@ class Restaurant(BaseModel):
     @classmethod
     def from_llm(cls, url: HttpUrl, markdown: str):
         return Agent(
-            model=DEFAULT_MODEL,
+            model=OpenAIResponsesModel(DEFAULT_MODEL),
             model_settings=MODEL_SETTINGS,
             output_type=List[cls],
             system_prompt="Extract all restaurants mentioned in the user's input"
@@ -199,7 +199,7 @@ class TabGroup(BaseModel):
     @classmethod
     def from_llm(cls, tabs: Json):
         return Agent(
-            model=DEFAULT_MODEL,
+            model=OpenAIResponsesModel(DEFAULT_MODEL),
             model_settings=MODEL_SETTINGS,
             output_type=List[cls],
             system_prompt=(
