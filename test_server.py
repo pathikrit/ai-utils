@@ -11,7 +11,7 @@ from server import DEFAULT_MODEL, Summary
 
 class OpenAIRequestTest(unittest.IsolatedAsyncioTestCase):
     @patch.dict(os.environ, OPENAI_API_KEY="test")
-    async def test_summary_omits_completion_count(self):
+    async def test_summary_uses_astra_compatible_function_tools(self):
         requests = []
 
         async def respond(transport, request):
@@ -43,4 +43,6 @@ class OpenAIRequestTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(requests), 1)
         self.assertEqual(requests[0]["model"], DEFAULT_MODEL)
         self.assertNotIn("n", requests[0])
+        self.assertEqual(requests[0]["tools"][0]["type"], "function")
+        self.assertEqual(requests[0].get("reasoning_effort"), "none")
         self.assertEqual(result.output.title, "Lunch")
